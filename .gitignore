@@ -30,3 +30,9 @@ pnpm-debug.log*
 
 # Astro cache
 .cache
+
+# Claude scratch files
+.claude-tmp/
+
+# Local Claude settings
+.claude/settings.local.json

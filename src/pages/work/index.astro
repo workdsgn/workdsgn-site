@@ -1,0 +1,253 @@
+---
+import Nav from '../../components/Nav.astro';
+import InteriorFooter from '../../components/InteriorFooter.astro';
+import { workIndex } from '../../data/workIndex';
+import '../../styles/global.css';
+
+// Chunk into blocks of three; even blocks put the large tile left, odd right.
+const tiles = workIndex.filter((t) => !t.hidden);
+const blocks = [];
+for (let i = 0; i < tiles.length; i += 3) blocks.push(tiles.slice(i, i + 3));
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Work · WORK_DSGN</title>
+    <meta name="description" content="Selected brand identity, packaging, campaign, and web work." />
+    <link rel="icon" id="favicon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://use.typekit.net" crossorigin />
+    <link rel="stylesheet" href="https://use.typekit.net/yxy6qpv.css" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap" />
+  </head>
+  <body class="wi">
+    <div class="global-bg" aria-hidden="true"></div>
+    <div class="crosshair" aria-hidden="true">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <line x1="12" y1="0" x2="12" y2="24" stroke="currentColor" stroke-width="1"/>
+        <line x1="0" y1="12" x2="24" y2="12" stroke="currentColor" stroke-width="1"/>
+        <circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="1"/>
+      </svg>
+    </div>
+    <div class="coords" aria-hidden="true">0,000<br>000</div>
+    <div class="gauntlet-cursor" aria-hidden="true"><img src="/gauntlet-cursor.png" alt="" /></div>
+    <Nav />
+
+    <main class="wi-main">
+      <h1 class="wi-title">Work</h1>
+
+      {blocks.map((block, b) => (
+        <section class={`wi-block ${block.length === 3 ? (b % 2 ? 'wi-block--right' : 'wi-block--left') : `wi-block--partial wi-block--n${block.length}`}`}>
+          {block.map((t, i) => {
+            const Tag = t.slug ? 'a' : 'div';
+            return (
+              <Tag class={`wi-tile ${i === 0 ? 'wi-tile--large' : 'wi-tile--small'} fade-in`} href={t.slug ? `/work/${t.slug}` : undefined}>
+                <span class="wi-media">
+                  {t.image ? (
+                    <img
+                      src={`${t.image}.webp`}
+                      srcset={`${t.image}-1280.webp 1280w, ${t.image}.webp 2400w`}
+                      sizes={i === 0 ? '(max-width: 900px) 100vw, 62vw' : '(max-width: 900px) 100vw, 38vw'}
+                      alt={t.title}
+                      loading={b === 0 ? 'eager' : 'lazy'}
+                      decoding="async"
+                    />
+                  ) : (
+                    <span class="wi-placeholder" aria-hidden="true">{t.title}</span>
+                  )}
+                  {t.video && (
+                    <video class="wi-video" src={t.video} muted loop playsinline preload="none" aria-hidden="true"></video>
+                  )}
+                </span>
+                <span class="wi-caption">
+                  <span class="wi-name">{t.title}</span>
+                  <span class="wi-credit">{t.credit}</span>
+                </span>
+              </Tag>
+            );
+          })}
+        </section>
+      ))}
+    </main>
+
+    <InteriorFooter />
+
+    <script>
+      import { initContentReveal } from '../../lib/contentReveal.js';
+      import { initCrosshair } from '../../lib/crosshair.js';
+      import { initScramble } from '../../lib/textScramble.js';
+      import { startAnimatedFavicon } from '../../lib/animatedFavicon.js';
+      initContentReveal();
+      initCrosshair();
+      startAnimatedFavicon();
+      if (document.fonts?.ready) document.fonts.ready.then(() => initScramble());
+      else initScramble();
+
+      const setSolid = () => document.documentElement.classList.toggle('nav-solid', window.scrollY > 40);
+      window.addEventListener('scroll', setSolid, { passive: true });
+      setSolid();
+
+      // Hero loop plays on hover (mouse and trackpad only; touch keeps the
+      // still image so phones don't download every video). Video loads on
+      // first hover, fades in once frames are ready, pauses on leave.
+      const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (canHover && !reduced) {
+        document.querySelectorAll('.wi-tile').forEach((tile) => {
+          const v = tile.querySelector('.wi-video');
+          if (!v) return;
+          const start = () => {
+            v.play().then(() => tile.classList.add('is-playing')).catch(() => {});
+          };
+          const stop = () => {
+            tile.classList.remove('is-playing');
+            v.pause();
+          };
+          tile.addEventListener('mouseenter', start);
+          tile.addEventListener('mouseleave', stop);
+          tile.addEventListener('focus', start);
+          tile.addEventListener('blur', stop);
+        });
+      }
+    </script>
+
+    <style is:global>
+      html, body { overflow-x: clip; overflow-y: visible; }
+      /* Interior pages run light; the footer stays a dark block. */
+      :root { --bg: #F7F7F7; --fg: #0E0E0D; }
+      body { background: var(--bg); }
+:root { --gutter: clamp(16px, 2vw, 32px); --nav-top: clamp(16px, 2.4vh, 32px); }
+
+      /* Solid ink bar behind the nav once the page has scrolled, so the
+         links stay readable over images when the nav comes back. */
+      .nav::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: calc(-1 * var(--nav-top, 24px));
+        bottom: calc(-1 * var(--nav-top, 24px) + 4px);
+        background: var(--bg);
+        z-index: -1;
+        opacity: 0;
+        transition: opacity 300ms ease-out;
+        pointer-events: none;
+      }
+      .nav-solid .nav::before { opacity: 1; }
+
+
+      .wi-main {
+        position: relative;
+        z-index: 2;
+        padding: clamp(96px, 14vh, 160px) var(--gutter) 0;
+        color: var(--fg);
+      }
+      .wi-title {
+        margin: 0 0 clamp(40px, 7vh, 88px);
+        font-family: var(--font-display);
+        font-weight: 500;
+        font-size: clamp(40px, 6.4vw, 104px);
+        line-height: 0.98;
+        letter-spacing: -0.03em;
+      }
+
+      /* Block of three: large tile spans two rows, two small tiles stack. */
+      .wi-block {
+        display: grid;
+        grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+        grid-template-rows: auto auto;
+        gap: clamp(12px, 1.4vw, 24px);
+        margin-bottom: clamp(12px, 1.4vw, 24px);
+      }
+      .wi-block--right { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); }
+      .wi-block--left .wi-tile--large { grid-column: 1; grid-row: 1 / span 2; }
+      .wi-block--left .wi-tile--small { grid-column: 2; }
+      .wi-block--right .wi-tile--large { grid-column: 2; grid-row: 1 / span 2; }
+      .wi-block--right .wi-tile--small { grid-column: 1; }
+
+      /* Leftover tiles at the end: 1 = full width, 2 = halves. */
+      .wi-block--partial { grid-template-rows: auto; }
+      .wi-block--n1 { grid-template-columns: minmax(0, 1fr); }
+      .wi-block--n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .wi-block--partial .wi-tile .wi-media { aspect-ratio: 16 / 9; flex: none; min-height: 0; }
+      .wi-block--n1 .wi-tile .wi-media { aspect-ratio: 21 / 9; }
+
+      .wi-tile {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        color: var(--fg);
+        text-decoration: none;
+      }
+      .wi-media {
+        position: relative;
+        display: block;
+        overflow: hidden;
+        background: #E6E6E4;
+      }
+      .wi-tile--small .wi-media { aspect-ratio: 16 / 9; }
+      .wi-tile--large .wi-media { flex: 1 1 0; min-height: 0; }
+      .wi-media img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 900ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      a.wi-tile:hover .wi-media img { transform: scale(1.03); }
+
+      .wi-video {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        opacity: 0;
+        transition: opacity 400ms ease-out;
+        pointer-events: none;
+      }
+      .wi-tile.is-playing .wi-video { opacity: 1; }
+
+      .wi-placeholder {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        text-align: center;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        opacity: 0.35;
+        border: 1px dashed color-mix(in srgb, var(--fg) 25%, transparent);
+      }
+
+      .wi-caption {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 10px 0 4px;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+      .wi-credit { opacity: 0.55; text-align: right; }
+      a.wi-tile:hover .wi-name { text-decoration: underline; text-underline-offset: 3px; }
+
+      @media (max-width: 900px) {
+        .wi-block,
+        .wi-block--right { grid-template-columns: minmax(0, 1fr); }
+        .wi-block .wi-tile--large,
+        .wi-block .wi-tile--small { grid-column: 1; grid-row: auto; }
+        .wi-tile--large .wi-media { aspect-ratio: 4 / 3; flex: none; min-height: 0; }
+        .wi-caption { flex-direction: column; gap: 2px; }
+        .wi-credit { text-align: left; }
+      }
+    </style>
+  </body>
+</html>

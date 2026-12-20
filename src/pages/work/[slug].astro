@@ -1,0 +1,519 @@
+---
+import { getCollection } from 'astro:content';
+import Nav from '../../components/Nav.astro';
+import InteriorFooter from '../../components/InteriorFooter.astro';
+import '../../styles/global.css';
+
+export async function getStaticPaths() {
+  const entries = (await getCollection('work')).sort((a, b) => a.data.order - b.data.order);
+  return entries.map((entry, i) => ({
+    params: { slug: entry.slug },
+    props: { entry, next: entries[(i + 1) % entries.length] },
+  }));
+}
+
+const { entry, next } = Astro.props;
+const { Content } = await entry.render();
+const d = entry.data;
+const base = `/work/${entry.slug}`;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>{d.title} · WORK_DSGN</title>
+    <meta name="description" content={d.summary} />
+    <meta property="og:title" content={`${d.title} · WORK_DSGN`} />
+    <meta property="og:description" content={d.summary} />
+    <meta property="og:image" content={`${base}/${d.hero.poster}`} />
+    <link rel="icon" id="favicon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://use.typekit.net" crossorigin />
+    <link rel="stylesheet" href="https://use.typekit.net/yxy6qpv.css" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap" />
+    <link rel="preload" as="image" href={`${base}/${d.hero.poster}`} />
+  </head>
+  <body class="cs">
+    <div class="global-bg" aria-hidden="true"></div>
+    <div class="crosshair" aria-hidden="true">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <line x1="12" y1="0" x2="12" y2="24" stroke="currentColor" stroke-width="1"/>
+        <line x1="0" y1="12" x2="24" y2="12" stroke="currentColor" stroke-width="1"/>
+        <circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="1"/>
+      </svg>
+    </div>
+    <div class="coords" aria-hidden="true">0,000<br>000</div>
+    <div class="gauntlet-cursor" aria-hidden="true"><img src="/gauntlet-cursor.png" alt="" /></div>
+    <Nav />
+
+    <main class="cs-main">
+      <header class="cs-head">
+        <a class="cs-back" href="/work">← WORK</a>
+        <h1 class="cs-title">{d.title}</h1>
+        <div class="cs-head-row">
+          <div>
+            <p class="cs-summary">{d.summary}</p>
+            <ul class="cs-tags" aria-label="Disciplines">
+              {d.disciplines.map((t) => <li>{t}</li>)}
+            </ul>
+            <p class="cs-credit-line">Role: {d.role} · {d.studio} · {d.year}</p>
+          </div>
+          <div class="cs-toggle-slot">
+            <button class="cs-toggle" type="button" aria-expanded="false" aria-controls="cs-about">
+              ABOUT THE PROJECT <span class="cs-toggle-icon" aria-hidden="true">+</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div class="cs-body" data-open="false">
+        <div class="cs-media">
+          {d.hero.video ? (
+            <video class="cs-hero" autoplay muted loop playsinline preload="metadata" poster={`${base}/${d.hero.poster}`} aria-label={`${d.title} highlights`}>
+              {d.hero.mobile && <source src={`${base}/${d.hero.mobile}`} type="video/mp4" media="(max-width: 768px)" />}
+              <source src={`${base}/${d.hero.video}`} type="video/mp4" />
+            </video>
+          ) : (
+            <img class="cs-hero" src={`${base}/${d.hero.poster}`} alt="" width="2400" height="1350" />
+          )}
+          {d.images.map((img) => img.video ? (
+            <video class="cs-img cs-loop fade-in" muted loop playsinline preload="none" poster={`${base}/${img.src}.webp`} aria-label={img.alt}>
+              {img.mobile && <source src={`${base}/${img.mobile}`} type="video/mp4" media="(max-width: 768px)" />}
+              <source src={`${base}/${img.video}`} type="video/mp4" />
+            </video>
+          ) : (
+            <img
+              class="cs-img fade-in"
+              src={`${base}/${img.src}.webp`}
+              srcset={`${base}/${img.src}-1280.webp 1280w, ${base}/${img.src}.webp 2400w`}
+              sizes="(max-width: 1100px) 100vw, 70vw"
+              alt={img.alt}
+              width="2400"
+              height="1350"
+              loading="lazy"
+              decoding="async"
+            />
+          ))}
+        </div>
+
+        <aside class="cs-about" id="cs-about" aria-label="About the project">
+          <div class="cs-about-inner"><Content /></div>
+        </aside>
+      </div>
+
+      <section class="cs-credits" aria-label="Credits">
+        <dl>
+          <div><dt>Client</dt><dd>{d.client}</dd></div>
+          <div><dt>Studio / Agency</dt><dd>{d.studio}</dd></div>
+          <div><dt>Role</dt><dd>{d.role}</dd></div>
+          <div><dt>Year</dt><dd>{d.year}</dd></div>
+          <div><dt>Disciplines</dt><dd>{d.disciplines.join(', ')}</dd></div>
+          <div><dt>Sector</dt><dd>{d.sector}</dd></div>
+          {d.collaborators.length > 0 && <div><dt>Collaborators</dt><dd>{d.collaborators.map((c) => <span>{c}</span>)}</dd></div>}
+          {d.awards.length > 0 && <div><dt>Awards</dt><dd>{d.awards.map((a) => <span>{a}</span>)}</dd></div>}
+        </dl>
+      </section>
+
+      {next && (
+        <a class="cs-next" href={`/work/${next.slug}`}>
+          <span class="cs-next-label">Next project</span>
+          <span class="cs-next-title">{next.data.title}</span>
+          <span class="cs-next-summary">{next.data.summary}</span>
+          <ul class="cs-tags cs-next-tags">{next.data.disciplines.map((t) => <li>{t}</li>)}</ul>
+          <span class="cs-next-band">
+            <img src={`/work/${next.slug}/${next.data.hero.poster}`} alt="" loading="lazy" decoding="async" />
+          </span>
+        </a>
+      )}
+
+    </main>
+    <InteriorFooter />
+
+    <script>
+      import { initContentReveal } from '../../lib/contentReveal.js';
+      import { initCrosshair } from '../../lib/crosshair.js';
+      import { initScramble } from '../../lib/textScramble.js';
+      import { startAnimatedFavicon } from '../../lib/animatedFavicon.js';
+      initContentReveal();
+      initCrosshair();
+      startAnimatedFavicon();
+      if (document.fonts?.ready) document.fonts.ready.then(() => initScramble());
+      else initScramble();
+
+      const root = document.documentElement;
+      const btn = document.querySelector('.cs-toggle');
+      const slot = document.querySelector('.cs-toggle-slot');
+      const body = document.querySelector('.cs-body');
+      const about = document.querySelector('.cs-about');
+      const isStacked = () => window.matchMedia('(max-width: 1100px)').matches;
+
+      btn?.addEventListener('click', () => {
+        const open = body.dataset.open !== 'true';
+        body.dataset.open = String(open);
+        btn.setAttribute('aria-expanded', String(open));
+        btn.querySelector('.cs-toggle-icon').textContent = open ? '×' : '+';
+        // Stacked layout opens the text above the images; bring it into view.
+        if (open && isStacked() && btn.classList.contains('is-pinned')) {
+          about.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+
+      // Keep the slot the size of the button so the header doesn't jump
+      // when the button switches to position: fixed.
+      const sizeSlot = () => {
+        btn.classList.remove('is-pinned');
+        slot.style.width = btn.offsetWidth + 'px';
+        slot.style.height = btn.offsetHeight + 'px';
+      };
+      sizeSlot();
+      document.fonts?.ready.then(sizeSlot);
+      window.addEventListener('resize', () => { sizeSlot(); onScroll(); });
+
+      // Nav hides on scroll down, returns on scroll up. The About button pins
+      // to the top right once its spot in the header scrolls out of view.
+      let lastY = window.scrollY;
+      let ticking = false;
+      function onScroll() {
+        const y = window.scrollY;
+        if (y > 120 && y > lastY + 4) root.classList.add('nav-hidden');
+        else if (y < lastY - 4 || y <= 120) root.classList.remove('nav-hidden');
+        lastY = y;
+        root.classList.toggle('nav-solid', y > 40);
+        btn.classList.toggle('is-pinned', slot.getBoundingClientRect().top < 16);
+        ticking = false;
+      }
+      window.addEventListener('scroll', () => {
+        if (!ticking) { requestAnimationFrame(onScroll); ticking = true; }
+      }, { passive: true });
+      onScroll();
+
+      // Video blocks in the image stack load and play only while on screen.
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const loops = new IntersectionObserver((entries) => {
+          for (const e of entries) {
+            if (e.isIntersecting) e.target.play().catch(() => {});
+            else e.target.pause();
+          }
+        }, { rootMargin: '200px 0px' });
+        document.querySelectorAll('.cs-loop').forEach((v) => loops.observe(v));
+      }
+
+      // Respect reduced motion: stop the hero loop on the poster frame.
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const v = document.querySelector('.cs-hero');
+        v?.removeAttribute('autoplay');
+        v?.pause();
+      }
+    </script>
+
+    <style is:global>
+      /* global.css sets overflow-y: auto on html AND body, which turns body
+         into a non-scrolling scroll container and breaks position: sticky.
+         This page only: let the viewport scroll, clip sideways overflow. */
+      html, body { overflow-x: clip; overflow-y: visible; }
+      /* Interior pages run light; the footer stays a dark block. */
+      :root { --bg: #F7F7F7; --fg: #0E0E0D; }
+      body { background: var(--bg); }
+      :root {
+        --nav-top: clamp(16px, 2.4vh, 32px);
+        --nav-h: 37px;
+        /* Interior pages run near full width, like the Pentagram reference. */
+        --gutter: clamp(16px, 2vw, 32px);
+      }
+
+      .cs-main {
+        position: relative;
+        z-index: 2;
+        padding: clamp(96px, 14vh, 160px) var(--gutter) 0;
+        color: var(--fg);
+      }
+
+      .cs-back {
+        display: inline-block;
+        margin-bottom: clamp(24px, 4vh, 48px);
+        font-family: var(--font-mono);
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        color: var(--fg);
+        text-decoration: none;
+        opacity: 0.6;
+        transition: opacity 200ms ease-out;
+      }
+      .cs-back:hover { opacity: 1; }
+
+      .cs-title {
+        margin: 0;
+        font-family: var(--font-display);
+        font-weight: 500;
+        font-size: clamp(40px, 6.4vw, 104px);
+        line-height: 0.98;
+        letter-spacing: -0.03em;
+      }
+
+      .cs-head-row {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 32px;
+        margin: clamp(24px, 4vh, 40px) 0 clamp(32px, 5vh, 56px);
+      }
+
+      .cs-summary {
+        max-width: 46ch;
+        margin: 0 0 20px;
+        font-family: var(--font-mono);
+        font-size: clamp(15px, 1.25vw, 18px);
+        line-height: 1.6;
+        letter-spacing: -0.01em;
+      }
+
+      .cs-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .cs-tags li {
+        padding: 6px 12px;
+        border: 1px solid color-mix(in srgb, var(--fg) 35%, transparent);
+        border-radius: 999px;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+
+      /* Credit up top, so agency attribution is visible without opening About. */
+      .cs-credit-line {
+        margin: 16px 0 0;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        opacity: 0.6;
+      }
+
+      .cs-toggle {
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        padding: 11px 20px;
+        border: 1px solid var(--fg);
+        border-radius: 999px;
+        background: transparent;
+        color: var(--fg);
+        font-family: var(--font-display);
+        font-weight: 500;
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        transition: background 200ms ease-out, color 200ms ease-out;
+      }
+      .cs-toggle:hover,
+      .cs-toggle[aria-expanded="true"] { background: var(--fg); color: var(--bg); }
+      .cs-toggle-icon { font-size: 14px; line-height: 1; }
+
+      .cs-toggle-slot { flex-shrink: 0; }
+
+      /* Pinned state: fixed top right, aligned to the content edge. Sits in
+         the nav's spot while the nav is hidden, drops below it when the nav
+         comes back so the two pills never collide. */
+      .cs-toggle.is-pinned {
+        position: fixed;
+        z-index: 21;
+        /* Clears the solid nav bar (which extends nav-top below the nav). */
+        top: calc(var(--nav-top) * 2 + var(--nav-h) + 12px);
+        right: var(--gutter);
+        background: var(--bg);
+        transition:
+          top 400ms cubic-bezier(0.16, 1, 0.3, 1),
+          background 200ms ease-out,
+          color 200ms ease-out;
+      }
+      .nav-hidden .cs-toggle.is-pinned { top: var(--nav-top); }
+      .cs-toggle.is-pinned[aria-expanded="true"] { background: var(--fg); }
+
+      /* Solid ink bar behind the nav once the page has scrolled, so the
+         links stay readable over images when the nav comes back. */
+      .nav::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: calc(-1 * var(--nav-top, 24px));
+        bottom: calc(-1 * var(--nav-top, 24px) + 4px);
+        background: var(--bg);
+        z-index: -1;
+        opacity: 0;
+        transition: opacity 300ms ease-out;
+        pointer-events: none;
+      }
+      .nav-solid .nav::before { opacity: 1; }
+
+      /* Nav slides away on scroll down, back on scroll up (this page only). */
+      .cs .nav {
+        transition: transform 400ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      .nav-hidden .cs .nav { transform: translateY(calc(-100% - var(--nav-top) - 8px)); }
+
+      .cs-body {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 0fr;
+        gap: 0;
+        transition: grid-template-columns 600ms cubic-bezier(0.16, 1, 0.3, 1), gap 600ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      .cs-body[data-open="true"] {
+        grid-template-columns: minmax(0, 2.6fr) minmax(0, 1fr);
+        gap: clamp(24px, 3vw, 48px);
+      }
+
+      .cs-media {
+        display: flex;
+        flex-direction: column;
+        gap: clamp(8px, 1vw, 16px);
+      }
+      .cs-hero,
+      .cs-img {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 16 / 9;
+        object-fit: cover;
+        background: #E6E6E4;
+      }
+
+      .cs-about {
+        /* clip, not hidden: hidden makes a scroll container and breaks sticky. */
+        overflow: clip;
+        min-width: 0;
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 400ms ease-out, visibility 0s linear 400ms;
+      }
+      .cs-body[data-open="true"] .cs-about {
+        opacity: 1;
+        visibility: visible;
+        transition: opacity 500ms ease-out 200ms, visibility 0s;
+      }
+      .cs-about-inner {
+        position: sticky;
+        /* Clears the About pill: below nav + pill when the nav is showing,
+           below the pill alone when the nav is hidden. */
+        top: calc(var(--nav-top) * 2 + var(--nav-h) * 2 + 36px);
+        max-height: calc(100vh - var(--nav-top) * 2 - var(--nav-h) * 2 - 60px);
+        transition: top 400ms cubic-bezier(0.16, 1, 0.3, 1);
+        overflow-y: auto;
+        scrollbar-width: none;
+        font-family: var(--font-mono);
+        font-size: 15px;
+        line-height: 1.7;
+        letter-spacing: -0.01em;
+      }
+      .nav-hidden .cs-about-inner { top: calc(var(--nav-top) + var(--nav-h) + 28px); }
+      .cs-about-inner h2 {
+        margin: 0 0 8px;
+        font-family: var(--font-display);
+        font-weight: 500;
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        opacity: 0.6;
+      }
+      .cs-about-inner p { margin: 0 0 16px; }
+      .cs-about-inner h2:not(:first-child) { margin-top: 32px; }
+
+      .cs-credits {
+        margin-top: clamp(64px, 10vh, 120px);
+        padding-top: 24px;
+        border-top: 1px solid color-mix(in srgb, var(--fg) 25%, transparent);
+      }
+      .cs-credits dl {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 32px clamp(16px, 2vw, 32px);
+        margin: 0;
+      }
+      .cs-credits dt {
+        margin-bottom: 6px;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        opacity: 0.55;
+      }
+      .cs-credits dd {
+        margin: 0;
+        font-family: var(--font-mono);
+        font-size: 14px;
+        line-height: 1.5;
+      }
+      .cs-credits dd span { display: block; }
+
+      .cs-next {
+        display: block;
+        margin-top: clamp(96px, 16vh, 200px);
+        padding-top: 24px;
+        border-top: 1px solid color-mix(in srgb, var(--fg) 25%, transparent);
+        color: var(--fg);
+        text-decoration: none;
+      }
+      .cs-next-label {
+        display: block;
+        margin-bottom: clamp(32px, 6vh, 72px);
+        font-family: var(--font-mono);
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        opacity: 0.6;
+      }
+      .cs-next-title {
+        display: block;
+        font-family: var(--font-display);
+        font-weight: 500;
+        font-size: clamp(40px, 6.4vw, 104px);
+        line-height: 0.98;
+        letter-spacing: -0.03em;
+        transition: opacity 200ms ease-out;
+      }
+      .cs-next-summary {
+        display: block;
+        max-width: 46ch;
+        margin: clamp(24px, 4vh, 40px) 0 20px;
+        font-family: var(--font-mono);
+        font-size: clamp(15px, 1.25vw, 18px);
+        line-height: 1.6;
+      }
+      .cs-next-tags { margin-bottom: clamp(32px, 5vh, 56px); }
+      .cs-next-band {
+        display: block;
+        height: clamp(200px, 32vh, 360px);
+        overflow: hidden;
+      }
+      .cs-next-band img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 900ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      .cs-next:hover .cs-next-title { opacity: 0.6; }
+      .cs-next:hover .cs-next-band img { transform: scale(1.03); }
+
+
+      @media (max-width: 1100px) {
+        .cs-body,
+        .cs-body[data-open="true"] { grid-template-columns: minmax(0, 1fr); gap: 0; }
+        .cs-about { order: -1; max-height: 0; }
+        .cs-body[data-open="true"] .cs-about { max-height: none; margin-bottom: 32px; }
+        .cs-about-inner { position: static; }
+        .cs-credits dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
+
+      @media (max-width: 640px) {
+        .cs-head-row { flex-direction: column; align-items: flex-start; }
+      }
+    </style>
+  </body>
+</html>
